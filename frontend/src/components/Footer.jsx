@@ -43,7 +43,7 @@ export default function Footer() {
         </div>
         <div>
           <h4 className="text-ivory mb-3 uppercase tracking-wider text-xs">Contact Us</h4>
-          <a href="mailto:giftaimers@google.com" className="hover:text-gold transition-colors">support@giftaimers.com</a>
+          <a href="mailto:giftaimers@google.com" className="hover:text-gold transition-colors">giftaimers@google.com</a>
           {import.meta.env.VITE_CONTACT_PHONE && <p><a className="hover:text-gold" href={`tel:${import.meta.env.VITE_CONTACT_PHONE.replace(/[^+\d]/g, "")}`}>{import.meta.env.VITE_CONTACT_PHONE}</a></p>}
           <p>Sehore, Madhya Pradesh</p>
           <div className="mt-4 flex flex-wrap gap-3" aria-label="Social media">
