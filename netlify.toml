@@ -5,6 +5,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # PORT is a normal runtime setting, not a credential. Its numeric value
+  # appears in dependency source and would otherwise trigger false positives
+  # in Netlify's secrets scanner.
+  SECRETS_SCAN_OMIT_KEYS = "PORT"
 
 [functions]
   node_bundler = "esbuild"
