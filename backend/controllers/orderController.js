@@ -1,3 +1,6 @@
+const { invalid } = require("../utils/security");
+const { errorMessage } = require("../utils/security");
+const { address, cart, personalization } = require("../utils/security");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 const Counter = require("../models/Counter");
@@ -26,131 +29,53 @@ const COD_FEE = 30;
 
 // POST /api/orders  (requires a signed-in customer - see protectCustomer middleware)
 exports.placeOrder = async (req, res) => {
+  let session;
   try {
-    const { customer, items, paymentMethod } = req.body;
+    const customer = address(req.body.customer);
+    const { items, paymentMethod } = req.body;
+    cart(items);
+    if (paymentMethod && paymentMethod !== "COD") return res.status(400).json({ message: "Only cash on delivery is currently supported" });
     const customerAccount = req.customer._id;
-
-    if (!items || !items.length) {
-      return res.status(400).json({ message: "Cart is empty" });
-    }
-
-    let itemsTotal = 0;
-    const orderItems = [];
-
-    // Validate every item against live product data: stock, min/max qty, active status
-    for (const cartItem of items) {
-      const product = await Product.findById(cartItem.productId);
-      if (!product || !product.isActive) {
-        return res.status(400).json({ message: `Product no longer available: ${cartItem.name || cartItem.productId}` });
+    session = await mongoose.startSession();
+    let order;
+    await session.withTransaction(async () => {
+      let itemsTotal = 0;
+      const orderItems = [], totals = new Map();
+      for (const item of items) {
+        const product = await Product.findById(item.productId, null, { session });
+        if (!product || !product.isActive || product.outOfStock) throw invalid("A cart product is no longer available");
+        const quantity = (totals.get(item.productId) || 0) + item.quantity;
+        if (item.quantity < product.minOrderQty || quantity > Math.min(product.stock, product.maxOrderQty)) throw invalid(`Check the quantity for ${product.name}`);
+        totals.set(item.productId, quantity);
+        const selectedOptions = validateProductOptions(product, item.selectedOptions || {});
+        const selectedColour = product.colours?.find(c => c.name === selectedOptions.colour);
+        itemsTotal += product.sellingPrice * item.quantity;
+        orderItems.push({ product: product._id, name: product.name, image: selectedColour?.image || product.images?.[0] || "", selectedOptions, quantity: item.quantity, price: product.sellingPrice, personalization: personalization(product, item.personalization) });
       }
-      if (product.outOfStock || product.stock <= 0) {
-        return res.status(400).json({ message: `${product.name} is currently out of stock` });
+      const shippingFee = await resolveShippingFee(customerAccount, customer, items, req.body.shippingQuoteId);
+      for (const [id, quantity] of totals) {
+        const updated = await Product.findOneAndUpdate({ _id: id, stock: { $gte: quantity }, isActive: true, outOfStock: false }, { $inc: { stock: -quantity } }, { new: true, session });
+        if (!updated) throw invalid("Stock changed. Please review your cart.");
+        if (updated.stock === 0) await Product.findByIdAndUpdate(id, { $set: { outOfStock: true } }, { session });
       }
-      if (!Number.isInteger(cartItem.quantity) || cartItem.quantity <= 0) return res.status(400).json({ message: "Quantity must be a positive whole number" });
-      if (cartItem.quantity < product.minOrderQty) {
-        return res.status(400).json({
-          message: `Minimum order quantity for ${product.name} is ${product.minOrderQty}`,
-        });
-      }
-      if (cartItem.quantity > product.maxOrderQty) {
-        return res.status(400).json({
-          message: `Maximum order quantity for ${product.name} is ${product.maxOrderQty}`,
-        });
-      }
-      if (cartItem.quantity > product.stock) {
-        return res.status(400).json({
-          message: `Only ${product.stock} unit(s) of ${product.name} left in stock`,
-        });
-      }
-
-      const selectedOptions = validateProductOptions(product, cartItem.selectedOptions || {});
-      const selectedColour = product.colours?.find(c => c.name === selectedOptions.colour);
-      const lineTotal = product.sellingPrice * cartItem.quantity;
-      itemsTotal += lineTotal;
-
-      orderItems.push({
-        product: product._id,
-        name: product.name,
-        image: selectedColour?.image || product.images?.[0] || "",
-        selectedOptions,
-        quantity: cartItem.quantity,
-        price: product.sellingPrice,
-        personalization: cartItem.personalization || {},
-      });
-    }
-
-    const shippingFee = await resolveShippingFee(customerAccount, customer, items, req.body.shippingQuoteId);
-
-    // Atomically decrement stock for all items
-    const decrementedItems = [];
-    for (const item of orderItems) {
-      const updatedProduct = await Product.findOneAndUpdate(
-        { _id: item.product, stock: { $gte: item.quantity }, isActive: true },
-        { $inc: { stock: -item.quantity } },
-        { new: true }
-      );
-
-      if (!updatedProduct) {
-        // Rollback any stock already decremented in this request
-        for (const dec of decrementedItems) {
-          await Product.findByIdAndUpdate(dec.productId, {
-            $inc: { stock: dec.quantity },
-            $set: { outOfStock: false },
-          });
-        }
-        return res.status(400).json({
-          message: `Insufficient stock for ${item.name}. Please adjust your cart.`,
-        });
-      }
-
-      if (updatedProduct.stock <= 0 && !updatedProduct.outOfStock) {
-        await Product.findByIdAndUpdate(item.product, { outOfStock: true });
-      }
-
-      decrementedItems.push({ productId: item.product, quantity: item.quantity });
-    }
-
-    try {
-      const codFee = paymentMethod === "COD" || !paymentMethod ? COD_FEE : 0;
-      const grandTotal = itemsTotal + shippingFee + codFee;
-
-      const order = await Order.create({
-        customerAccount,
-        customer,
-        items: orderItems,
-        itemsTotal,
-        shippingFee,
-        codFee,
-        grandTotal,
-        paymentMethod: paymentMethod || "COD",
-      });
-
-      res.status(201).json(order);
-    } catch (createErr) {
-      // Rollback stock decrements if order creation fails
-      for (const dec of decrementedItems) {
-        await Product.findByIdAndUpdate(dec.productId, {
-          $inc: { stock: dec.quantity },
-          $set: { outOfStock: false },
-        });
-      }
-      throw createErr;
-    }
+      [order] = await Order.create([{ customerAccount, customer, items: orderItems, itemsTotal, shippingFee, codFee: COD_FEE, grandTotal: itemsTotal + shippingFee + COD_FEE, paymentMethod: "COD" }], { session });
+    });
+    res.status(201).json(order);
   } catch (err) {
-    res.status(400).json({ message: err.message });
-  }
+    res.status(400).json({ message: errorMessage(err) });
+  } finally { if (session) await session.endSession(); }
 };
 
-// GET /api/orders/track/:orderNumber  (public - customer order tracking, no auth)
+// GET /api/orders/track/:orderNumber  (authenticated customer, own orders only)
 exports.trackOrder = async (req, res) => {
   try {
-    const order = await Order.findOne({ orderNumber: req.params.orderNumber }).select(
-      "-notes"
+    const order = await Order.findOne({ orderNumber: req.params.orderNumber, customerAccount: req.customer._id }).select(
+      "orderNumber status grandTotal paymentMethod -_id"
     );
     if (!order) return res.status(404).json({ message: "Order not found" });
     res.json(order);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
@@ -167,7 +92,7 @@ exports.getOrders = async (req, res) => {
     ]);
     res.json({ orders, total, page: Number(page), pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
@@ -196,7 +121,7 @@ exports.getOrderById = async (req, res) => {
     if (!order) return res.status(404).json({ message: "Order not found" });
     res.json(order);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
@@ -212,7 +137,7 @@ exports.updateOrderStatus = async (req, res) => {
     await order.save();
     res.json(order);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    res.status(400).json({ message: errorMessage(err) });
   }
 };
 
@@ -231,7 +156,7 @@ exports.getInvoice = async (req, res) => {
 
     generateInvoicePDF(order, res);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
@@ -259,6 +184,6 @@ exports.getStats = async (req, res) => {
       outOfStockCount,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };

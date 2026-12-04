@@ -15,6 +15,8 @@ const Admin = require("../models/Admin");
     process.exit(1);
   }
 
+  require("../utils/security").credentials(email, password, true);
+
   const existing = await Admin.findOne({ email });
   if (existing) {
     console.log("Admin already exists:", email);

@@ -1,3 +1,5 @@
+const { errorMessage } = require("../utils/security");
+const { productInput } = require("../utils/security");
 const Product = require("../models/Product");
 
 const slugify = (text) =>
@@ -47,7 +49,7 @@ exports.getProducts = async (req, res) => {
 
     res.json({ products, total, page: Number(page), pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
@@ -58,7 +60,7 @@ exports.getProductBySlug = async (req, res) => {
     if (!product) return res.status(404).json({ message: "Product not found" });
     res.json(product);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
@@ -75,20 +77,20 @@ exports.getAllProductsAdmin = async (req, res) => {
     ]);
     res.json({ products, total, page: Number(page), pages: Math.ceil(total / limit) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
 // POST /api/products  (admin)
 exports.createProduct = async (req, res) => {
   try {
-    const body = req.body;
+    const body = productInput(req.body);
     const slug = await generateUniqueSlug(body.name);
 
     const product = await Product.create({ ...body, slug });
     res.status(201).json(product);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    res.status(400).json({ message: errorMessage(err) });
   }
 };
 
@@ -98,14 +100,14 @@ exports.updateProduct = async (req, res) => {
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: "Product not found" });
 
-    Object.assign(product, req.body);
+    Object.assign(product, productInput(req.body));
     if (req.body.name) {
       product.slug = await generateUniqueSlug(req.body.name, product._id);
     }
     await product.save();
     res.json(product);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    res.status(400).json({ message: errorMessage(err) });
   }
 };
 
@@ -120,7 +122,7 @@ exports.updateStock = async (req, res) => {
     await product.save();
     res.json(product);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    res.status(400).json({ message: errorMessage(err) });
   }
 };
 
@@ -132,7 +134,7 @@ exports.deleteProduct = async (req, res) => {
     if (!product) return res.status(404).json({ message: "Product not found" });
     res.json({ message: "Product permanently deleted" });
   } catch (err) {
-    res.status(err.name === "CastError" ? 400 : 500).json({ message: err.message });
+    res.status(err.name === "CastError" ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
@@ -142,6 +144,6 @@ exports.getCategories = async (req, res) => {
     const categories = await Product.distinct("category", { isActive: true });
     res.json(categories);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };

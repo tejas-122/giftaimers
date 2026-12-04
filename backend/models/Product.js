@@ -52,10 +52,10 @@ const productSchema = new mongoose.Schema(
       },
     ],
 
-    stock: { type: Number, required: true, default: 0, min: 0 },
+    stock: { type: Number, required: true, default: 0, min: 0, max: 1000000, validate: Number.isSafeInteger },
     outOfStock: { type: Boolean, default: false },
-    minOrderQty: { type: Number, default: 1, min: 1 },
-    maxOrderQty: { type: Number, default: 10, min: 1 },
+    minOrderQty: { type: Number, default: 1, min: 1, max: 10000, validate: Number.isSafeInteger },
+    maxOrderQty: { type: Number, default: 10, min: 1, max: 10000, validate: Number.isSafeInteger },
 
     sku: { type: String, unique: true, sparse: true },
     tags: [{ type: String }],

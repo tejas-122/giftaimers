@@ -63,7 +63,7 @@ export default function App() {
                     }
                   />
                   <Route path="/order-success/:orderNumber" element={<OrderSuccess />} />
-                  <Route path="/track-order" element={<TrackOrder />} />
+                  <Route path="/track-order" element={<CustomerProtectedRoute><TrackOrder /></CustomerProtectedRoute>} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </main>

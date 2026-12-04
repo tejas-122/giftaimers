@@ -17,8 +17,8 @@ const { protectCustomer } = require("../middleware/customerAuth");
 // Requires a signed-in customer account
 router.post("/", protectCustomer, placeOrder);
 
-// Public - anyone with the order number can check status
-router.get("/track/:orderNumber", trackOrder);
+// Tracking is restricted to the signed-in account that placed the order.
+router.get("/track/:orderNumber", protectCustomer, trackOrder);
 
 // Admin
 router.get("/stats/summary", protectAdmin, getStats);

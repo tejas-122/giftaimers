@@ -36,17 +36,20 @@ test("orders reject missing courier quotes before changing stock and calculate l
   const Product = require("../models/Product");
   const Order = require("../models/Order");
   const { placeOrder } = require("../controllers/orderController");
+  const mongoose = require("mongoose");
+  const oldSession = mongoose.startSession;
+  mongoose.startSession = async () => ({ withTransaction: async callback => callback(), endSession: async () => {} });
   const oldFind = Product.findById, oldUpdate = Product.findOneAndUpdate, oldCreate = Order.create;
   let writes = 0, saved;
   Product.findById = async () => ({ _id: "p", name: "Gift", isActive: true, stock: 5, minOrderQty: 1, maxOrderQty: 5, sellingPrice: 1200 });
   Product.findOneAndUpdate = async () => { writes++; return { stock: 4 }; };
-  Order.create = async body => { saved = body; return body; };
+  Order.create = async body => { saved = body[0]; return body; };
   const response = () => ({ code: 200, status(n) { this.code = n; return this; }, json(body) { this.body = body; return this; } });
-  const request = pincode => ({ customer: { _id: "owner" }, body: { customer: { pincode }, items: [{ productId: "p", quantity: 1 }], shippingFee: 0, paymentMethod: "COD" } });
+  const request = pincode => ({ customer: { _id: "owner" }, body: { customer: { pincode, name: "Test", phone: "9999999999", address: "Test address", city: "Sehore", state: "MP" }, items: [{ productId: "123456789012345678901234", quantity: 1 }], shippingFee: 0, paymentMethod: "COD" } });
   try {
     let res = response(); await placeOrder(request("462001"), res);
     assert.equal(res.code, 400); assert.equal(writes, 0); // No free shipping threshold, even above Rs. 999.
     res = response(); await placeOrder(request("466001"), res);
     assert.equal(res.code, 201); assert.equal(saved.shippingFee, 0); assert.equal(saved.grandTotal, 1230);
-  } finally { Product.findById = oldFind; Product.findOneAndUpdate = oldUpdate; Order.create = oldCreate; }
+  } finally { mongoose.startSession = oldSession; Product.findById = oldFind; Product.findOneAndUpdate = oldUpdate; Order.create = oldCreate; }
 });

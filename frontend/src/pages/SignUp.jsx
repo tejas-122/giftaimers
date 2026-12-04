@@ -50,7 +50,7 @@ export default function SignUp() {
           className="w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ivory placeholder:text-muted"
         />
         <input
-          name="password" type="password" required minLength={6} aria-label="Password (min. 6 characters)" placeholder="Password (min. 6 characters)" value={form.password} onChange={handleChange}
+          name="password" type="password" required minLength={12} aria-label="Password (min. 12 characters)" placeholder="Password (min. 12 characters)" value={form.password} onChange={handleChange}
           className="w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ivory placeholder:text-muted"
         />
         <button

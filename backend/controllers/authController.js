@@ -1,14 +1,17 @@
+const jwtSecret = require("../utils/jwtSecret");
+const { errorMessage } = require("../utils/security");
+const { credentials } = require("../utils/security");
 const jwt = require("jsonwebtoken");
 const Admin = require("../models/Admin");
 
-const genToken = (id) =>
-  jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "7d" });
+const genToken = (id, version = 0) =>
+  jwt.sign({ id, type: "admin", version }, jwtSecret(), { expiresIn: process.env.JWT_EXPIRES_IN || "7d" });
 
 // POST /api/auth/login
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const admin = await Admin.findOne({ email: email?.toLowerCase() });
+    const admin = await Admin.findOne({ email: credentials(email, password) });
     if (!admin || !(await admin.matchPassword(password))) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
@@ -17,10 +20,10 @@ exports.login = async (req, res) => {
       name: admin.name,
       email: admin.email,
       role: admin.role,
-      token: genToken(admin._id),
+      token: genToken(admin._id, admin.tokenVersion),
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };
 
@@ -34,13 +37,16 @@ exports.changePassword = async (req, res) => {
   try {
     const admin = await Admin.findById(req.admin._id);
     const { currentPassword, newPassword } = req.body;
+    credentials(admin.email, currentPassword);
     if (!(await admin.matchPassword(currentPassword))) {
       return res.status(400).json({ message: "Current password is incorrect" });
     }
+    credentials(admin.email, newPassword, true);
+    admin.tokenVersion = (admin.tokenVersion || 0) + 1;
     admin.password = newPassword;
     await admin.save();
     res.json({ message: "Password updated" });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status === 400 ? 400 : 500).json({ message: errorMessage(err) });
   }
 };

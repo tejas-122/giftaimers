@@ -1,3 +1,4 @@
+const jwtSecret = require("../utils/jwtSecret");
 const jwt = require("jsonwebtoken");
 const Customer = require("../models/Customer");
 
@@ -6,10 +7,10 @@ const Customer = require("../models/Customer");
 // access the admin panel, and vice versa.
 const protectCustomer = async (req, res, next) => {
   let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith("Bearer")) {
+  if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
     try {
       token = req.headers.authorization.split(" ")[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const decoded = jwt.verify(token, jwtSecret(), { algorithms: ["HS256"] });
       if (decoded.type !== "customer") {
         return res.status(401).json({ message: "Not authorized" });
       }

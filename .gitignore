@@ -1,7 +1,14 @@
-﻿node_modules/
+ï»¿node_modules/
 dist/
 .env
 *.log
 .DS_Store
 .vscode/
 .netlify/
+
+# Local credentials and alternate environment files
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules
