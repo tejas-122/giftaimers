@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo.webp";
 
 const socialLinks = [
   { name: "Instagram", url: import.meta.env.VITE_INSTAGRAM_URL, icon: "instagram" },
@@ -29,7 +29,7 @@ export default function Footer() {
       <div className="ribbon-divider" />
       <div className="max-w-7xl mx-auto px-5 py-12 grid grid-cols-1 md:grid-cols-3 gap-8 font-body text-sm text-ivory/70">
         <div>
-          <img src={logo} alt="GiftAimers" className="h-16 w-16 object-contain mb-3" />
+          <Link to="/" aria-label="GiftAimers home"><img src={logo} alt="GiftAimers" className="h-16 w-16 object-contain mb-3" /></Link>
           <p>Aim to spread love through gifts. Every order, personalized and wrapped with intention.</p>
         </div>
         <div>
@@ -38,26 +38,19 @@ export default function Footer() {
             <li><Link to="/shop" className="hover:text-gold">Shop All</Link></li>
             <li><Link to="/track-order" className="hover:text-gold">Track an Order</Link></li>
             <li><Link to="/signin" className="hover:text-gold">Sign In / Sign Up</Link></li>
-            <li><Link to="/admin/login" className="hover:text-gold">Admin Login</Link></li>
+
           </ul>
         </div>
         <div>
           <h4 className="text-ivory mb-3 uppercase tracking-wider text-xs">Contact Us</h4>
-          <a href="mailto:support@giftaimers.com" className="hover:text-gold transition-colors">support@giftaimers.com</a>
+          <a href="mailto:giftaimers@google.com" className="hover:text-gold transition-colors">support@giftaimers.com</a>
+          {import.meta.env.VITE_CONTACT_PHONE && <p><a className="hover:text-gold" href={`tel:${import.meta.env.VITE_CONTACT_PHONE.replace(/[^+\d]/g, "")}`}>{import.meta.env.VITE_CONTACT_PHONE}</a></p>}
           <p>Sehore, Madhya Pradesh</p>
           <div className="mt-4 flex flex-wrap gap-3" aria-label="Social media">
-            {socialLinks.map(({ name, url, icon }) => {
+            {socialLinks.filter(({ url }) => /^https?:\/\//i.test(url || "")).map(({ name, url, icon }) => {
               const className = "inline-flex min-h-11 items-center gap-2 rounded-full border border-ivory/15 px-4 py-2";
               const content = <><SocialIcon name={icon} /><span>{name}</span></>;
-              return /^https?:\/\//i.test(url || "") ? (
-                <a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={`${name} (opens in a new tab)`} className={`${className} hover:border-gold hover:text-gold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold`}>
-                  {content}
-                </a>
-              ) : (
-                <span key={name} aria-disabled="true" title={`${name} profile coming soon`} className={`${className} opacity-50`}>
-                  {content}
-                </span>
-              );
+              return <a key={name} href={url} target="_blank" rel="noopener noreferrer" aria-label={`${name} (opens in a new tab)`} className={`${className} hover:border-gold hover:text-gold transition-colors`}>{content}</a>;
             })}
           </div>
         </div>

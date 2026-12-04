@@ -1,3 +1,5 @@
+import { setPageMetadata } from "../components/PageMetadata.jsx";
+import { Link } from "react-router-dom";
 import DeliveryCheck from "../components/DeliveryCheck.jsx";
 import ProductOptions from "../components/ProductOptions.jsx";
 import React, { useEffect, useState } from "react";
@@ -11,29 +13,37 @@ import { useCart } from "../context/CartContext.jsx";
 export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, items } = useCart();
   const [product, setProduct] = useState(null);
   const [selectedOptions, setSelectedOptions] = useState({});
   const [qty, setQty] = useState(1);
   const [personalization, setPersonalization] = useState({});
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
+    setProduct(null);
+    setError("");
     api
       .get(`/products/${slug}`)
       .then((res) => {
+        if (!active) return;
         setProduct(res.data);
+        setPageMetadata(res.data.name, (res.data.description || `Personalise ${res.data.name} at GiftAimers.`).slice(0, 160));
         setSelectedOptions({});
         setPersonalization({});
         setQty(res.data.minOrderQty || 1);
       })
-      .catch(() => toast.error("Product not found"))
-      .finally(() => setLoading(false));
-  }, [slug]);
+      .catch((err) => { if (active) setError(err.response?.status === 404 ? "Product not found." : "Unable to load this gift. Please try again."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [slug, retry]);
 
   if (loading) return <div className="max-w-7xl mx-auto px-5 py-16 text-muted">Loading...</div>;
-  if (!product) return <div className="max-w-7xl mx-auto px-5 py-16 text-muted">Product not found.</div>;
+  if (!product) return <div className="max-w-7xl mx-auto px-5 py-16 text-muted"><p role="alert">{error}</p><button className="text-gold underline p-3" onClick={() => setRetry(retry + 1)}>Try again</button><Link className="text-gold underline p-3" to="/shop">Browse gifts</Link></div>;
 
   const selectedColour = product.colours?.find(c => c.name === selectedOptions.colour);
   const displayImages = selectedColour?.image ? [selectedColour.image, ...product.images.filter(image => image !== selectedColour.image)] : product.images;
@@ -55,6 +65,8 @@ export default function ProductDetail() {
       toast.error(`Only ${Math.min(product.maxOrderQty, product.stock)} available`);
       return;
     }
+    const existing = items.find(item => item.productId === product._id && JSON.stringify(item.personalization || {}) === JSON.stringify(personalization) && (item.selectedOptions?.colour || "") === (selectedOptions.colour || "") && (item.selectedOptions?.size || "") === (selectedOptions.size || ""));
+    if ((existing?.quantity || 0) + qty > Math.min(product.stock, product.maxOrderQty)) { toast.error("Your cart already contains the maximum available quantity of this gift."); return false; }
     addToCart({ ...product, images: displayImages }, qty, personalization, selectedOptions);
     toast.success("Added to cart");
     return true;
@@ -152,14 +164,14 @@ export default function ProductDetail() {
 
         <div className="flex gap-4">
           <button
-            disabled={product.outOfStock}
+            disabled={product.outOfStock || product.stock < (product.minOrderQty || 1)}
             onClick={handleAddToCart}
             className="flex-1 border border-gold text-gold px-6 py-3 rounded-full font-semibold hover:bg-gold/10 transition disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Add to Cart
           </button>
           <button
-            disabled={product.outOfStock}
+            disabled={product.outOfStock || product.stock < (product.minOrderQty || 1)}
             onClick={handleBuyNow}
             className="flex-1 bg-gold text-ink px-6 py-3 rounded-full font-semibold hover:brightness-110 transition disabled:opacity-40 disabled:cursor-not-allowed"
           >

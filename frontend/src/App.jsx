@@ -1,3 +1,5 @@
+import PageMetadata from "./components/PageMetadata.jsx";
+import NotFound from "./pages/NotFound.jsx";
 import ShippingQuotes from "./admin/ShippingQuotes.jsx";
 import React from "react";
 import { Routes, Route } from "react-router-dom";
@@ -28,6 +30,7 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-ink">
+      <PageMetadata />
       <Routes>
         {/* Storefront */}
         <Route
@@ -61,6 +64,7 @@ export default function App() {
                   />
                   <Route path="/order-success/:orderNumber" element={<OrderSuccess />} />
                   <Route path="/track-order" element={<TrackOrder />} />
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </main>
               <Footer />
@@ -79,6 +83,7 @@ export default function App() {
           }
         >
           <Route index element={<Dashboard />} />
+          <Route path="*" element={<NotFound />} />
           <Route path="products" element={<ProductList />} />
           <Route path="products/new" element={<ProductForm />} />
           <Route path="products/:id/edit" element={<ProductForm />} />

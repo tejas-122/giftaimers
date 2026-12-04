@@ -1,3 +1,4 @@
+import GiftImage from "./GiftImage.jsx";
 import React, { Suspense, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, useGLTF, Stage } from "@react-three/drei";
@@ -51,7 +52,7 @@ function TiltGallery({ images }) {
         onMouseLeave={() => setTilt({ x: 0, y: 0 })}
         className="w-full aspect-square bg-surface rounded-2xl overflow-hidden [perspective:1000px]"
       >
-        <img
+        <GiftImage
           src={images[active]}
           alt="Product"
           className="w-full h-full object-cover transition-transform duration-150 ease-out"
@@ -59,16 +60,16 @@ function TiltGallery({ images }) {
         />
       </div>
       {images.length > 1 && (
-        <div className="flex gap-3 mt-4">
+        <div className="flex flex-wrap gap-3 mt-4">
           {images.map((img, i) => (
             <button
-              key={i}
+              aria-label={`Show product image ${i + 1}`} aria-pressed={i === active} key={i}
               onClick={() => setActive(i)}
               className={`w-16 h-16 rounded-lg overflow-hidden border-2 ${
                 i === active ? "border-gold" : "border-transparent opacity-70"
               }`}
             >
-              <img src={img} alt="" className="w-full h-full object-cover" />
+              <GiftImage src={img} alt="" className="w-full h-full object-cover" />
             </button>
           ))}
         </div>

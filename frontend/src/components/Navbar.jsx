@@ -1,8 +1,8 @@
 ﻿import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 import { useCustomerAuth } from "../context/CustomerAuthContext.jsx";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo.webp";
 import api from "../api/api";
 
 export function StoreIcon({ name }) {
@@ -20,6 +20,10 @@ export function StoreIcon({ name }) {
 export default function Navbar() {
   const { itemCount } = useCart();
   const { customer } = useCustomerAuth();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); setMoreOpen(false); }, [location]);
+  useEffect(() => { const close = (e) => { if (e.key === "Escape") { setMenuOpen(false); setMoreOpen(false); } }; document.addEventListener("keydown", close); return () => document.removeEventListener("keydown", close); }, []);
   const [search, setSearch] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
   const [categories, setCategories] = useState([]);
@@ -36,6 +40,7 @@ export default function Navbar() {
         <div className="store-location"><span aria-hidden="true">🇮🇳</span><div>Made with love in<strong>Sehore, Madhya Pradesh</strong></div></div>
         <form onSubmit={searchGifts} className="store-search" role="search"><input aria-label="Search gifts" type="search" placeholder="Find a gift they'll love..." value={search} onChange={(e) => setSearch(e.target.value)} /><button type="submit" aria-label="Search"><StoreIcon name="search" /></button></form>
         <Link to="/shop" className="store-finder"><StoreIcon name="gift" /> Find a gift</Link>
+        <button type="button" className="mobile-menu-toggle" aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "Close" : "Menu"}</button>
         <nav aria-label="Account and orders" className="store-actions">
           <Link to="/track-order" className="store-action store-track"><StoreIcon name="track" /><span>Track Order</span></Link>
           <Link to="/cart" className="store-action"><span className="relative"><StoreIcon name="cart" />{itemCount > 0 && <b className="store-cart-count">{itemCount}</b>}</span><span>Cart</span></Link>
@@ -43,6 +48,7 @@ export default function Navbar() {
           <div className="relative store-more"><button className="store-action" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} aria-controls="store-more-menu"><StoreIcon name="more" /><span>More</span></button>{moreOpen && <div id="store-more-menu" className="store-more-menu"><Link to="/track-order" onClick={() => setMoreOpen(false)}>Track an order</Link><a href="#contact" onClick={() => setMoreOpen(false)}>Contact us</a><Link to="/signup" onClick={() => setMoreOpen(false)}>Create an account</Link></div>}</div>
         </nav>
       </div>
+      {menuOpen && <nav id="mobile-navigation" className="mobile-navigation" aria-label="Mobile navigation"><Link to="/shop">All gifts</Link><Link to="/track-order">Track an order</Link><Link to={customer ? "/account" : "/signin"}>My account</Link>{categories.map(category => <Link key={category} to={`/shop?category=${encodeURIComponent(category)}`}>{category}</Link>)}<a href="#contact" onClick={() => setMenuOpen(false)}>Contact us</a></nav>}
       <nav className="store-categories" aria-label="Gift categories"><Link to="/shop">All Gifts</Link><Link to="/shop?sort=popular">Bestsellers</Link><Link to="/shop?search=anniversary">Anniversary</Link>{categories.map((category) => <Link key={category} to={`/shop?category=${encodeURIComponent(category)}`}>{category}<span aria-hidden="true">⌄</span></Link>)}<Link to="/shop">New Arrivals</Link></nav>
     </header>
   );

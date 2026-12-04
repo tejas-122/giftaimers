@@ -12,6 +12,9 @@ export default function ProductForm() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const [sizesText, setSizesText] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(isEdit);
+  const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -38,13 +41,15 @@ export default function ProductForm() {
 
   useEffect(() => {
     if (isEdit) {
+      setLoadError(false); setLoading(true);
       api.get(`/products/admin/all`, { params: { limit: 1000 } }).then((res) => {
         const p = res.data.products.find((x) => x._id === id);
+        if (!p) throw new Error("Product not found");
         if (p) setSizesText((p.sizes || []).join(", "));
         if (p) setForm({ ...p, specifications: p.specifications?.length ? p.specifications : createSpecificationSections() });
-      });
+      }).catch(() => setLoadError(true)).finally(() => setLoading(false));
     }
-  }, [id, isEdit]);
+  }, [id, isEdit, retry]);
 
   const handleChange = (key, value) => setForm({ ...form, [key]: value });
 
@@ -97,6 +102,7 @@ export default function ProductForm() {
         personalizationFields: form.isPersonalized ? form.personalizationFields.filter((f) => f.label) : [],
       };
       if (isEdit) {
+      setLoadError(false); setLoading(true);
         await api.put(`/products/${id}`, payload);
         toast.success("Product updated");
       } else {
@@ -114,6 +120,8 @@ export default function ProductForm() {
   const inputClass = "w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-2.5 text-sm text-ivory";
   const labelClass = "block text-xs text-muted mb-1.5 uppercase tracking-wide";
 
+  if (loading) return <p role="status">Loading product...</p>;
+  if (loadError) return <div role="alert"><p>Unable to load this product for editing.</p><button className="text-gold underline p-3" onClick={() => setRetry(retry + 1)}>Try again</button></div>;
   return (
     <div className="max-w-3xl">
       <h1 className="font-display text-3xl text-ivory mb-8">{isEdit ? "Edit Product" : "Add Product"}</h1>
@@ -129,7 +137,7 @@ export default function ProductForm() {
             <label className={labelClass}>Description *</label>
             <textarea required rows={4} value={form.description} onChange={(e) => handleChange("description", e.target.value)} className={inputClass} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Category *</label>
               <input required value={form.category} onChange={(e) => handleChange("category", e.target.value)} className={inputClass} placeholder="e.g. Engraved Jewelry" />
@@ -172,7 +180,7 @@ export default function ProductForm() {
         {/* Pricing & Offers */}
         <section className="bg-surface p-6 rounded-xl border border-ink/[0.06] space-y-4">
           <h2 className="text-ivory font-semibold mb-2">Pricing, Offers & Discount</h2>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Price (MRP) *</label>
               <input required type="number" min="0" value={form.price} onChange={(e) => handleChange("price", e.target.value)} className={inputClass} />
@@ -195,7 +203,7 @@ export default function ProductForm() {
         {/* Stock & order limits */}
         <section className="bg-surface p-6 rounded-xl border border-ink/[0.06] space-y-4">
           <h2 className="text-ivory font-semibold mb-2">Stock & Order Limits</h2>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Stock Quantity *</label>
               <input required type="number" min="0" value={form.stock} onChange={(e) => handleChange("stock", e.target.value)} className={inputClass} />

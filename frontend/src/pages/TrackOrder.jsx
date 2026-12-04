@@ -14,8 +14,9 @@ export default function TrackOrder() {
     setLoading(true);
     setOrder(null);
     try {
-      const res = await api.get(`/orders/track/${orderNumber.trim()}`);
+      const res = await api.get(`/orders/track/${encodeURIComponent(orderNumber.trim())}`);
       setOrder(res.data);
+      toast.success("Order found");
     } catch {
       toast.error("Order not found. Check your order number.");
     } finally {
@@ -28,9 +29,9 @@ export default function TrackOrder() {
   return (
     <div className="max-w-2xl mx-auto px-5 py-16">
       <h1 className="font-display text-3xl text-ivory mb-6">Track Your Order</h1>
-      <form onSubmit={handleTrack} className="flex gap-3 mb-10">
+      <form onSubmit={handleTrack} className="flex flex-col sm:flex-row gap-3 mb-10">
         <input
-          value={orderNumber}
+          required aria-label="Order number" value={orderNumber}
           onChange={(e) => setOrderNumber(e.target.value)}
           placeholder="e.g. GA-ORD-000123"
           className="flex-1 bg-surface border border-ink/10 rounded-full px-4 py-3 text-sm text-ivory"
@@ -45,7 +46,7 @@ export default function TrackOrder() {
           {order.status === "cancelled" ? (
             <p className="text-red-600 font-semibold">This order has been cancelled.</p>
           ) : (
-            <div className="flex justify-between mb-8">
+            <div className="flex flex-wrap gap-y-4 justify-between mb-8">
               {STATUS_STEPS.map((step, i) => (
                 <div key={step} className="flex-1 text-center relative">
                   <div

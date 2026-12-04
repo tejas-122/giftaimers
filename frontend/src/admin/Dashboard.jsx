@@ -3,11 +3,14 @@ import { Link } from "react-router-dom";
 import api from "../api/adminApi";
 
 export default function Dashboard() {
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
-    api.get("/orders/stats/summary").then((res) => setStats(res.data));
-  }, []);
+    setError(false);
+    api.get("/orders/stats/summary").then((res) => setStats(res.data)).catch(() => setError(true));
+  }, [retry]);
 
   const cards = stats
     ? [
@@ -23,7 +26,7 @@ export default function Dashboard() {
   return (
     <div>
       <h1 className="font-display text-3xl text-ivory mb-8">Dashboard</h1>
-      {!stats ? (
+      {error ? <div role="alert"><p>Unable to load statistics.</p><button className="text-gold underline p-3" onClick={() => setRetry(retry + 1)}>Try again</button></div> : !stats ? (
         <p className="text-muted">Loading stats...</p>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-5 mb-10">

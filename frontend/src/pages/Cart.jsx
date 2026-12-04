@@ -1,5 +1,7 @@
+import GiftImage from "../components/GiftImage.jsx";
 import SelectedOptions from "../components/SelectedOptions.jsx";
 import React from "react";
+import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 import { useCustomerAuth } from "../context/CustomerAuthContext.jsx";
@@ -24,9 +26,9 @@ export default function Cart() {
 
       <div className="space-y-4 mb-8">
         {items.map((item, i) => (
-          <div key={i} className="flex gap-4 bg-surface p-4 rounded-xl border border-ink/[0.06]">
-            <img src={item.image} alt={item.name} className="w-20 h-20 object-cover rounded-lg" />
-            <div className="flex-1">
+          <div key={i} className="flex flex-wrap sm:flex-nowrap gap-4 bg-surface p-4 rounded-xl border border-ink/[0.06]">
+            <GiftImage src={item.image} alt={item.name} className="w-20 h-20 object-cover rounded-lg" />
+            <div className="flex-1 min-w-0">
               <h3 className="text-ivory font-semibold">{item.name}</h3>
               <SelectedOptions item={item} />
               {Object.entries(item.personalization || {}).length > 0 && (
@@ -46,7 +48,7 @@ export default function Cart() {
                     onClick={() => updateQuantity(i, Math.min(item.maxOrderQty || 10, item.stock || 99, item.quantity + 1))}
                   >+</button>
                 </div>
-                <button onClick={() => removeFromCart(i)} className="text-xs text-red-600 hover:underline">
+                <button onClick={() => { removeFromCart(i); toast.success("Item removed from cart"); }} className="text-xs text-red-600 hover:underline">
                   Remove
                 </button>
               </div>

@@ -16,11 +16,14 @@ export default function Account() {
   const { customer, logout } = useCustomerAuth();
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get("/customers/orders").then((res) => setOrders(res.data)).finally(() => setLoading(false));
-  }, []);
+    setLoading(true); setError(false);
+    api.get("/customers/orders").then((res) => setOrders(res.data)).catch(() => setError(true)).finally(() => setLoading(false));
+  }, [retry]);
 
   const handleLogout = () => {
     logout();
@@ -40,7 +43,7 @@ export default function Account() {
       </div>
 
       <h2 className="font-display text-xl text-ivory mb-4">Your Orders</h2>
-      {loading ? (
+      {error ? <div role="alert"><p>Unable to load this information.</p><button className="text-gold underline p-3" onClick={() => setRetry(retry + 1)}>Try again</button></div> : loading ? (
         <p className="text-muted">Loading...</p>
       ) : orders.length === 0 ? (
         <p className="text-muted text-sm">You haven't placed any orders yet.</p>

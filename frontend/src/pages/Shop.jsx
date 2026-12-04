@@ -7,6 +7,8 @@ export default function Shop() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const category = searchParams.get("category") || "";
@@ -14,16 +16,20 @@ export default function Shop() {
   const search = searchParams.get("search") || "";
 
   useEffect(() => {
-    api.get("/products/categories/list").then((res) => setCategories(res.data));
+    api.get("/products/categories/list").then((res) => setCategories(res.data)).catch(() => setCategories([]));
   }, []);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
+    setError(false);
     api
       .get("/products", { params: { category, sort, search, limit: 40 } })
-      .then((res) => setProducts(res.data.products))
-      .finally(() => setLoading(false));
-  }, [category, sort, search]);
+      .then((res) => { if (active) setProducts(res.data.products); })
+      .catch(() => { if (active) setError(true); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [category, sort, search, retry]);
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(searchParams);
@@ -39,14 +45,14 @@ export default function Shop() {
       <div className="flex flex-wrap gap-4 mb-8 items-center">
         <input
           key={search}
-          type="text"
+          aria-label="Search gifts (press Enter to search)" type="search"
           placeholder="Search personalized gifts..."
           defaultValue={search}
           onKeyDown={(e) => e.key === "Enter" && updateParam("search", e.target.value)}
-          className="bg-surface border border-ink/10 rounded-full px-4 py-2 text-sm text-ivory placeholder:text-muted flex-1 min-w-[200px]"
+          className="bg-surface border border-ink/10 rounded-full px-4 py-2 text-sm text-ivory placeholder:text-muted flex-1 min-w-0 w-full"
         />
         <select
-          value={category}
+          aria-label="Gift category" value={category}
           onChange={(e) => updateParam("category", e.target.value)}
           className="bg-surface border border-ink/10 rounded-full px-4 py-2 text-sm text-ivory"
         >
@@ -56,7 +62,7 @@ export default function Shop() {
           ))}
         </select>
         <select
-          value={sort}
+          aria-label="Sort gifts" value={sort}
           onChange={(e) => updateParam("sort", e.target.value)}
           className="bg-surface border border-ink/10 rounded-full px-4 py-2 text-sm text-ivory"
         >
@@ -69,7 +75,7 @@ export default function Shop() {
 
       {loading ? (
         <p className="text-muted">Loading products...</p>
-      ) : products.length === 0 ? (
+      ) : error ? <div role="alert"><p>Unable to load gifts. Please try again.</p><button className="text-gold underline p-3" onClick={() => setRetry(retry + 1)}>Try again</button></div> : products.length === 0 ? (
         <p className="text-muted">No products found. Try a different filter.</p>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-5">

@@ -52,7 +52,7 @@ export default function OrdersList() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
         <h1 className="font-display text-3xl text-ivory">Orders</h1>
         <select
           value={status}

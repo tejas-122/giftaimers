@@ -1,9 +1,10 @@
+import GiftImage from "../components/GiftImage.jsx";
 ﻿import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/api";
 import ProductCard from "../components/ProductCard.jsx";
 import { StoreIcon } from "../components/Navbar.jsx";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo.webp";
 
 const campaigns = [
   { eyebrow: "A LITTLE PERSONAL. A LOT OF LOVE.", title: "Make it", accent: "theirs.", description: "Their name. Your memories. A gift like no other.", cta: "Explore personalised gifts", to: "/shop" },
@@ -39,9 +40,9 @@ export default function Home() {
   return (
     <div className="store-home font-body">
       <section className="store-showcase" aria-label="Discover gifts">
-        <div className="gift-shortcuts">{shortcuts.map((item) => <Link to={item.to} key={item.label} className="gift-shortcut"><div className="shortcut-photo"><img src={item.image} alt="" /></div><h2>{item.label}</h2><p>{item.detail}</p></Link>)}</div>
+        <div className="gift-shortcuts">{shortcuts.map((item) => <Link to={item.to} key={item.label} className="gift-shortcut"><div className="shortcut-photo"><GiftImage src={item.image} alt="" /></div><h2>{item.label}</h2><p>{item.detail}</p></Link>)}</div>
         <div className={`gift-banner gift-banner-${slide}`}>
-          <div className="banner-art" aria-hidden="true"><span className="banner-orbit" /><div className="banner-photo banner-photo-back"><img src={photo(/calendar/i)} alt="" /><span>Your everyday favourite</span></div><div className="banner-photo banner-photo-front"><img src={photo(/frame/i)} alt="" /><span>Made for your memories ♡</span></div><span className="banner-note">made with<br /><i>love</i></span><span className="banner-sparkle">✧</span></div>
+          <div className="banner-art" aria-hidden="true"><span className="banner-orbit" /><div className="banner-photo banner-photo-back"><GiftImage src={photo(/calendar/i)} alt="" /><span>Your everyday favourite</span></div><div className="banner-photo banner-photo-front"><GiftImage src={photo(/frame/i)} alt="" /><span>Made for your memories ♡</span></div><span className="banner-note">made with<br /><i>love</i></span><span className="banner-sparkle">✧</span></div>
           <div className="banner-copy" aria-live="polite"><p className="banner-eyebrow">{campaign.eyebrow}</p><h1>{campaign.title}<em>{campaign.accent}</em></h1><p className="banner-description">{campaign.description}</p><Link to={campaign.to} className="banner-cta">{campaign.cta}<span aria-hidden="true">→</span></Link></div>
           <div className="banner-controls"><button onClick={() => setSlide((slide + campaigns.length - 1) % campaigns.length)} aria-label="Previous collection">←</button><div className="banner-dots">{campaigns.map((item, index) => <button key={item.title} aria-label={`Show collection ${index + 1}: ${item.title} ${item.accent}`} aria-pressed={slide === index} onClick={() => setSlide(index)} />)}</div><button onClick={() => setSlide((slide + 1) % campaigns.length)} aria-label="Next collection">→</button></div>
         </div>
@@ -49,7 +50,7 @@ export default function Home() {
       <div className="store-benefits"><span><StoreIcon name="gift" />Personalised with love</span><span><StoreIcon name="track" />Track your order</span><span><StoreIcon name="account" />Your account. Your memories.</span></div>
       {categories.length > 0 && <section className="store-products" aria-labelledby="categories-heading">
         <div className="store-section-heading"><div><p>FIND THEIR KIND OF SPECIAL</p><h2 id="categories-heading">Personalised Gifts</h2></div><Link to="/shop">Explore all <span aria-hidden="true">→</span></Link></div>
-        <div className="store-category-grid">{categories.map((category) => <Link key={category} to={`/shop?category=${encodeURIComponent(category)}`}><div><img src={products.find((p) => p.category === category)?.images?.[0] || logo} alt="" loading="lazy" /></div><h3>{category}</h3></Link>)}</div>
+        <div className="store-category-grid">{categories.map((category) => <Link key={category} to={`/shop?category=${encodeURIComponent(category)}`}><div><GiftImage src={products.find((p) => p.category === category)?.images?.[0] || logo} alt="" loading="lazy" /></div><h3>{category}</h3></Link>)}</div>
       </section>}
       <section className="store-products" aria-labelledby="personalised-heading">
         <div className="store-section-heading"><div><p>SOMETHING ONLY YOU COULD GIVE</p><h2 id="personalised-heading">Gifts in the spotlight</h2></div><Link to="/shop">View all gifts <span aria-hidden="true">→</span></Link></div>

@@ -5,14 +5,16 @@ import api from "../api/adminApi";
 
 export default function ProductList() {
   const [products, setProducts] = useState([]);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const load = () => {
     setLoading(true);
-    api.get("/products/admin/all").then((res) => setProducts(res.data.products)).finally(() => setLoading(false));
+    api.get("/products/admin/all").then((res) => setProducts(res.data.products)).catch(() => setError(true)).finally(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { setError(false); load(); }, [retry]);
 
   const toggleStock = async (product) => {
     try {
@@ -37,14 +39,14 @@ export default function ProductList() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-8">
         <h1 className="font-display text-3xl text-ivory">Products</h1>
         <Link to="/admin/products/new" className="bg-gold text-ink px-5 py-2.5 rounded-full text-sm font-semibold">
           + Add Product
         </Link>
       </div>
 
-      {loading ? (
+      {error ? <div role="alert"><p>Unable to load this information.</p><button className="text-gold underline p-3" onClick={() => setRetry(retry + 1)}>Try again</button></div> : loading ? (
         <p className="text-muted">Loading...</p>
       ) : (
         <div className="overflow-x-auto">

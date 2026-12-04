@@ -89,12 +89,12 @@ export default function Checkout() {
           <input
             key={field}
             name={field}
-            aria-label={field}
             pattern={field === "pincode" ? "[1-9][0-9]{5}" : undefined}
             maxLength={field === "pincode" ? 6 : undefined}
             inputMode={field === "pincode" ? "numeric" : undefined}
             required={field !== "email"}
             type={field === "phone" ? "tel" : field === "email" ? "email" : "text"}
+            aria-label={field[0].toUpperCase() + field.slice(1)}
             placeholder={field[0].toUpperCase() + field.slice(1)}
             value={form[field]}
             onChange={handleChange}

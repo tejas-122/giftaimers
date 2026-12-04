@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext.jsx";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo.webp";
 
 export default function AdminLogin() {
   const { login } = useAuth();
@@ -33,7 +33,7 @@ export default function AdminLogin() {
         <input
           type="email"
           required
-          placeholder="Email"
+          aria-label="Email" placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ivory mb-3"
@@ -41,7 +41,7 @@ export default function AdminLogin() {
         <input
           type="password"
           required
-          placeholder="Password"
+          aria-label="Password" placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ivory mb-6"

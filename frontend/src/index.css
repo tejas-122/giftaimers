@@ -108,3 +108,39 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .store-category-grid a:hover img { transform: scale(1.04); }
 .store-category-grid h3 { font-size: 15px; margin-top: 13px; font-weight: 600; }
 @media (max-width: 600px) { .store-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; } .store-category-grid h3 { font-size: 11px; margin-top: 8px; } .store-category-grid a > div { border-radius: 12px; } }
+
+/* Intrinsic sizing keeps content inside narrow screens without clipping controls. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; overflow-wrap: anywhere; }
+#root, main, section, .grid > *, .flex > * { min-width: 0; }
+img, video, canvas, svg { max-width: 100%; }
+input, select, textarea { max-width: 100%; min-width: 0; }
+button, a, input, select, textarea { touch-action: manipulation; }
+button:disabled { cursor: not-allowed; }
+.store-categories { flex-wrap: wrap; justify-content: center; column-gap: 24px; row-gap: 0; overflow: visible; }
+.store-categories a { white-space: normal; }
+.mobile-menu-toggle { display: none; min-height: 44px; padding: 8px; border: 1px solid #e4dfe3; border-radius: 8px; }
+.mobile-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 60dvh; overflow-y: auto; padding: 8px 16px; border-top: 1px solid #eee; }
+.mobile-navigation a { padding: 12px; }
+@media (max-width: 600px) {
+  .mobile-menu-toggle { display: block; margin-left: auto; }
+  .store-categories { display: none; }
+  .store-actions { margin-left: 0; gap: 8px; }
+  .store-actions .store-action { white-space: normal; max-width: 66px; }
+  .store-topbar { gap: 8px; }
+  .store-search { min-width: 0; }
+  .store-section-heading { flex-wrap: wrap; }
+  input, select, textarea { font-size: 16px !important; }
+  .banner-controls > button { width: 44px; height: 44px; }
+  .banner-dots button { min-height: 44px; }
+  .banner-copy { padding-bottom: 66px; }
+}
+@media (max-width: 380px) {
+  .store-brand { font-size: 18px; }
+  .store-brand img { width: 28px; }
+  .store-actions .store-action { max-width: 48px; }
+  .gift-banner { grid-template-columns: 1fr; }
+  .banner-art { display: none; }
+  .banner-copy { padding: 26px 24px 70px; }
+  .gift-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useCustomerAuth } from "../context/CustomerAuthContext.jsx";
-import logo from "../assets/logo.png";
+import logo from "../assets/logo.webp";
 
 export default function SignUp() {
   const { register } = useCustomerAuth();
@@ -38,19 +38,19 @@ export default function SignUp() {
       </div>
       <form onSubmit={handleSubmit} className="space-y-4">
         <input
-          name="name" required placeholder="Full name" value={form.name} onChange={handleChange}
+          name="name" required aria-label="Full name" placeholder="Full name" value={form.name} onChange={handleChange}
           className="w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ivory placeholder:text-muted"
         />
         <input
-          name="email" type="email" required placeholder="Email" value={form.email} onChange={handleChange}
+          name="email" type="email" required aria-label="Email" placeholder="Email" value={form.email} onChange={handleChange}
           className="w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ivory placeholder:text-muted"
         />
         <input
-          name="phone" type="tel" required placeholder="Phone number" value={form.phone} onChange={handleChange}
+          name="phone" type="tel" required aria-label="Phone number" placeholder="Phone number" value={form.phone} onChange={handleChange}
           className="w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ivory placeholder:text-muted"
         />
         <input
-          name="password" type="password" required minLength={6} placeholder="Password (min. 6 characters)" value={form.password} onChange={handleChange}
+          name="password" type="password" required minLength={6} aria-label="Password (min. 6 characters)" placeholder="Password (min. 6 characters)" value={form.password} onChange={handleChange}
           className="w-full bg-surface2 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ivory placeholder:text-muted"
         />
         <button

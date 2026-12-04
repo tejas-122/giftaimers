@@ -28,8 +28,8 @@ export default function CustomerDetail() {
       <section className="bg-surface rounded-xl p-6 mb-6 border border-ivory/10">
         <h2 className="text-xl font-semibold mb-4">{data.customer.name}</h2>
         <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 text-sm">
-          <div><dt className="text-muted mb-1">Email</dt><dd className="break-all">{data.customer.email}</dd></div>
-          <div><dt className="text-muted mb-1">Phone</dt><dd>{data.customer.phone}</dd></div>
+          <div><dt className="text-muted mb-1">Email</dt><dd className="break-all"><a className="text-gold hover:underline" href={`mailto:${data.customer.email}`}>{data.customer.email}</a></dd></div>
+          <div><dt className="text-muted mb-1">Phone</dt><dd><a className="text-gold hover:underline" href={`tel:${data.customer.phone}`}>{data.customer.phone}</a></dd></div>
           <div><dt className="text-muted mb-1">Customer since</dt><dd>{date(data.customer.createdAt)}</dd></div>
           <div><dt className="text-muted mb-1">Total orders</dt><dd>{data.orders.length}</dd></div>
         </dl>
