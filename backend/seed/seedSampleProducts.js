@@ -218,25 +218,19 @@ const products = [
   },
 ];
 
+
+const names = ['Family Photo Frame', 'Engraved Desk Plaque', 'Monogram Coffee Mug', 'Thank You Gift Box', 'Initials Keychain', 'Personalized Weekly Planner', 'Engraved Anniversary Card', 'Wooden Alphabet Puzzle', 'Wedding Photo Frame', 'Custom Door Name Plate', 'Birthday Coffee Mug', 'Celebration Gift Hamper'];
+names.forEach((name, i) => products.push({ ...products[i % 8], name, slug: name.toLowerCase().replace(/ /g, '-'), sku: 'GA-SAMPLE-' + (i + 9), description: name + ' with custom personalization and gift-ready packaging. Sample catalog item.' }));
 (async () => {
+ try {
+  const samples = products.map(p => withSellingPrice({...p, rating: 0, numReviews: 0}));
+  await Promise.all(samples.map(p => new Product(p).validate()));
   await mongoose.connect(process.env.MONGO_URI);
-
-  let inserted = 0;
-  let updated = 0;
-
-  for (const rawProduct of products) {
-    const product = withSellingPrice(rawProduct);
-    const existing = await Product.findOne({ slug: product.slug });
-    if (existing) {
-      Object.assign(existing, product);
-      await existing.save();
-      updated += 1;
-    } else {
-      await Product.create(product);
-      inserted += 1;
-    }
-  }
-
-  console.log(`Sample products ready. Inserted: ${inserted}, updated: ${updated}`);
-  await mongoose.disconnect();
+  await mongoose.connection.transaction(async session => {
+   await Product.deleteMany({}, {session});
+   await Product.insertMany(samples, {session});
+  });
+  console.log('Catalog replaced. Product count:', await Product.countDocuments());
+ } catch(e) { console.error(e.message); process.exitCode=1; }
+ finally { await mongoose.disconnect(); }
 })();
